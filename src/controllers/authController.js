@@ -57,7 +57,7 @@ const authController = {
       const matriculaExiste = await authController.validarMatricula(matricula);
       if (matriculaExiste) {
         return res.status(400).json({ 
-          error: 'Esta matrícula no es válida o no está dada de alta.' 
+          error: 'Esta matrícula no es válida o ya está dada de alta.' 
         });
       }
 
