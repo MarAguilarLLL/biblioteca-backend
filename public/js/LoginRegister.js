@@ -1,4 +1,4 @@
-// Componente de Login y Registro
+// Componente de Login y Registro (solo para estudiantes, con confirmación de contraseña)
 function LoginRegister() {
   const [isLogin, setIsLogin] = React.useState(true);
   const [isRecovery, setIsRecovery] = React.useState(false);
@@ -6,7 +6,8 @@ function LoginRegister() {
     matricula: '',
     correo: '',
     contraseña: '',
-    rol: 'Estudiante'
+    confirmarContraseña: '',
+    rol: 'Estudiante' // Fijado automáticamente
   });
   const [recoveryData, setRecoveryData] = React.useState({
     matricula: ''
@@ -35,9 +36,7 @@ function LoginRegister() {
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           matricula: formData.matricula,
           contraseña: formData.contraseña
@@ -45,64 +44,76 @@ function LoginRegister() {
       });
 
       const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'Error en login');
-      }
+      if (!response.ok) throw new Error(data.error || 'Error en login');
 
       alert('✅ Login exitoso');
       console.log('Usuario logueado:', data.usuario);
-      // Aquí puedes redirigir o guardar el estado global
       
     } catch (error) {
       alert('❌ Error: ' + error.message);
     }
   };
 
-  // Manejar envío de registro
+  // 🔄 MODIFICADA: Manejar envío de registro (permite cualquier correo válido)
   const handleRegister = async (e) => {
     e.preventDefault();
     try {
-      // Validaciones
+      // Validaciones básicas
       const matriculaRegex = /^E\d{8}$/;
-      const correoRegex = /^E\d{8}@merida\.tecnm\.mx$/;
+      // 🔄 MODIFICADA: Regex de correo genérica
+      const correoRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; 
 
       if (!matriculaRegex.test(formData.matricula)) {
         alert('Error: La matrícula debe tener el formato E seguido de 8 dígitos');
         return;
       }
 
+      // 🔄 MODIFICADA: Ahora solo valida formato genérico
       if (!correoRegex.test(formData.correo)) {
-        alert('Error: El correo debe tener el formato E########@merida.tecnm.mx');
+        alert('Error: El formato del correo electrónico es inválido.');
         return;
       }
 
-      // Validar coincidencia
+      // 🗑️ ELIMINADA: La validación de coincidencia matrícula y correo
+      /*
       const numeroMatricula = formData.matricula.substring(1);
       const numeroCorreo = formData.correo.substring(1, 9);
-      
       if (numeroMatricula !== numeroCorreo) {
         alert('Error: El número de matrícula y correo deben coincidir');
         return;
       }
+      */
 
+      // Validar contraseñas iguales
+      if (formData.contraseña !== formData.confirmarContraseña) {
+        alert('Error: Las contraseñas no coinciden');
+        return;
+      }
+
+      // Enviar datos
       const response = await fetch('/api/auth/registro', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData)
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          matricula: formData.matricula,
+          correo: formData.correo,
+          contraseña: formData.contraseña,
+          rol: 'Estudiante'
+        })
       });
 
       const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || data.errores?.join(', '));
-      }
+      if (!response.ok) throw new Error(data.error || data.errores?.join(', '));
 
       alert('✅ Usuario registrado exitosamente');
-      setIsLogin(true); // Cambiar a login después del registro
-      setFormData({ matricula: '', correo: '', contraseña: '', rol: 'Estudiante' });
+      setIsLogin(true);
+      setFormData({
+        matricula: '',
+        correo: '',
+        contraseña: '',
+        confirmarContraseña: '',
+        rol: 'Estudiante'
+      });
       
     } catch (error) {
       alert('❌ Error: ' + error.message);
@@ -113,242 +124,221 @@ function LoginRegister() {
   const handleRecovery = async (e) => {
     e.preventDefault();
     try {
-      // Simulamos la recuperación (en un sistema real llamarías a tu API)
       alert(`📧 Se ha enviado un enlace de recuperación al correo asociado a la matrícula ${recoveryData.matricula}`);
-      
-      // Volver al login
       setIsRecovery(false);
       setRecoveryData({ matricula: '' });
-      
     } catch (error) {
       alert('❌ Error: ' + error.message);
     }
   };
 
-  // Mostrar formulario de recuperación
   const showRecovery = () => {
     setIsRecovery(true);
     setIsLogin(false);
   };
 
-  // Volver al login
   const showLogin = () => {
     setIsRecovery(false);
     setIsLogin(true);
   };
 
-  // Cambiar a registro
   const showRegister = () => {
     setIsRecovery(false);
     setIsLogin(false);
   };
 
-  // Renderizar formulario de LOGIN
-  const renderLoginForm = () => {
-    return (
-      <div className="auth-card">
-        <div className="auth-header">
-          <div className="logo-title">
-            <div className="logo">
-              <span>📚</span>
-            </div>
-            <h1 className="main-title">Biblioteca YEAK8</h1>
-          </div>
-          
-          <div className="login-welcome">
-            <h2>Bienvenido</h2>
-            <p>Inicia sesión en tu cuenta</p>
-          </div>
+  // Formulario LOGIN (Sin cambios)
+  const renderLoginForm = () => (
+    <div className="auth-card">
+      <div className="auth-header">
+        <div className="logo-title">
+          <div className="logo"><span>📚</span></div>
+          <h1 className="main-title">Biblioteca YEAK8</h1>
         </div>
-
-        <form onSubmit={handleLogin}>
-          <div className="input-group">
-            <div className="login-input">
-              <span className="input-icon">👤</span>
-              <input 
-                type="text" 
-                name="matricula"
-                placeholder="Matrícula (E12345678)" 
-                pattern="E\d{8}"
-                value={formData.matricula}
-                onChange={handleInputChange}
-                required 
-              />
-            </div>
-          </div>
-          
-          <div className="input-group">
-            <div className="login-input">
-              <span className="input-icon">🔒</span>
-              <input 
-                type="password" 
-                name="contraseña"
-                placeholder="Contraseña" 
-                value={formData.contraseña}
-                onChange={handleInputChange}
-                required 
-              />
-            </div>
-          </div>
-          
-          <button type="submit" className="btn-login">
-            Ingresar al Sistema
-            <span className="btn-arrow">→</span>
-          </button>
-        </form>
-
-        <div className="login-options">
-          <button type="button" className="recover-btn" onClick={showRecovery}>
-            ¿Olvidaste tu contraseña?
-          </button>
-        </div>
-        
-        <div className="toggle-section">
-          <p>¿No tienes cuenta? 
-            <button type="button" className="toggle-btn" onClick={showRegister}>
-              Regístrate aquí
-            </button>
-          </p>
+        <div className="login-welcome">
+          <h2>Bienvenido</h2>
+          <p>Inicia sesión en tu cuenta</p>
         </div>
       </div>
-    );
-  };
 
-  // Renderizar formulario de REGISTRO
-  const renderRegisterForm = () => {
-    return (
-      <div className="auth-card">
-        <div className="auth-header">
-          <div className="logo-title">
-            <div className="logo">
-              <span>📚</span>
-            </div>
-            <h1 className="main-title">Biblioteca YEAK8</h1>
-          </div>
-          
-          <div className="register-title">
-            <h2>Crear Cuenta</h2>
-            <p>Regístrate en el sistema</p>
-          </div>
-        </div>
-
-        <form onSubmit={handleRegister}>
-          <div className="form-section">
-            <label className="section-label">
-              Matrícula <span className="requirement">(Formato: E12345678)</span>
-            </label>
+      <form onSubmit={handleLogin}>
+        <div className="input-group">
+          <div className="login-input">
+            <span className="input-icon">👤</span>
             <input 
               type="text" 
               name="matricula"
-              placeholder="E12345678" 
+              placeholder="Matrícula (E12345678)" 
               pattern="E\d{8}"
               value={formData.matricula}
               onChange={handleInputChange}
               required 
             />
           </div>
+        </div>
 
-          <div className="form-section">
-            <label className="section-label">Correo Institucional</label>
-            <input 
-              type="email" 
-              name="correo"
-              placeholder="E12345678@merida.tecnm.mx" 
-              value={formData.correo}
-              onChange={handleInputChange}
-              required 
-            />
-          </div>
-
-          <div className="form-section">
-            <label className="section-label">Contraseña</label>
+        <div className="input-group">
+          <div className="login-input">
+            <span className="input-icon">🔒</span>
             <input 
               type="password" 
               name="contraseña"
-              placeholder="Mínimo 6 caracteres" 
-              minLength="6"
+              placeholder="Contraseña" 
               value={formData.contraseña}
               onChange={handleInputChange}
               required 
             />
           </div>
+        </div>
 
-          <div className="form-section">
-            <label className="section-label">Rol</label>
-            <select 
-              name="rol"
-              value={formData.rol}
-              onChange={handleInputChange}
-            >
-              <option value="Estudiante">Estudiante</option>
-              <option value="Bibliotecario">Bibliotecario</option>
-              <option value="Administrador">Administrador</option>
-            </select>
-          </div>
-          
-          <button type="submit" className="btn-register">
-            Crear Cuenta
+        <button type="submit" className="btn-login">
+          Ingresar al Sistema
+          <span className="btn-arrow">→</span>
+        </button>
+      </form>
+
+      <div className="login-options">
+        <button type="button" className="recover-btn" onClick={showRecovery}>
+          ¿Olvidaste tu contraseña?
+        </button>
+      </div>
+      
+      <div className="toggle-section">
+        <p>¿No tienes cuenta? 
+          <button type="button" className="toggle-btn" onClick={showRegister}>
+            Regístrate aquí
           </button>
-        </form>
-        
-        <div className="toggle-section">
-          <p>¿Ya tienes cuenta? 
-            <button type="button" className="toggle-btn" onClick={showLogin}>
-              Inicia sesión aquí
-            </button>
-          </p>
+        </p>
+      </div>
+    </div>
+  );
+
+  // 🔄 MODIFICADA: Formulario REGISTRO (cambio de etiqueta y placeholder de correo)
+  const renderRegisterForm = () => (
+    <div className="auth-card">
+      <div className="auth-header">
+        <div className="logo-title">
+          <div className="logo"><span>📚</span></div>
+          <h1 className="main-title">Biblioteca YEAK8</h1>
+        </div>
+        <div className="register-title">
+          <h2>Crear Cuenta</h2>
+          <p>Registro exclusivo para estudiantes</p>
         </div>
       </div>
-    );
-  };
 
-  // Renderizar formulario de RECUPERACIÓN
-  const renderRecoveryForm = () => {
-    return (
-      <div className="auth-card">
-        <div className="auth-header">
-          <div className="logo-title">
-            <div className="logo">
-              <span>📚</span>
-            </div>
-            <h1 className="main-title">Biblioteca YEAK8</h1>
-          </div>
-          
-          <div className="recovery-title">
-            <h2>Recuperar Contraseña</h2>
-            <p>Ingresa tu matrícula para recuperar tu contraseña</p>
-          </div>
+      <form onSubmit={handleRegister}>
+        <div className="form-section">
+          <label className="section-label">
+            Matrícula <span className="requirement">(Formato: E12345678)</span>
+          </label>
+          <input 
+            type="text" 
+            name="matricula"
+            placeholder="E12345678" 
+            pattern="E\d{8}"
+            value={formData.matricula}
+            onChange={handleInputChange}
+            required 
+          />
         </div>
 
-        <form onSubmit={handleRecovery}>
-          <div className="form-section">
-            <label className="section-label">Matrícula</label>
-            <input 
-              type="text" 
-              name="matricula"
-              placeholder="E12345678" 
-              pattern="E\d{8}"
-              value={recoveryData.matricula}
-              onChange={handleRecoveryChange}
-              required 
-            />
-          </div>
-          
-          <button type="submit" className="btn-recovery">
-            Enviar Enlace de Recuperación
+        <div className="form-section">
+          {/* 🔄 CAMBIO: Etiqueta y Placeholder */}
+          <label className="section-label">Correo Electrónico</label>
+          <input 
+            type="email" 
+            name="correo"
+            placeholder="ejemplo@dominio.com" 
+            value={formData.correo}
+            onChange={handleInputChange}
+            required 
+          />
+        </div>
+
+        <div className="form-section">
+          <label className="section-label">Contraseña</label>
+          <input 
+            type="password" 
+            name="contraseña"
+            placeholder="Mínimo 6 caracteres" 
+            minLength="6"
+            value={formData.contraseña}
+            onChange={handleInputChange}
+            required 
+          />
+        </div>
+
+        <div className="form-section">
+          <label className="section-label">Confirmar Contraseña</label>
+          <input 
+            type="password" 
+            name="confirmarContraseña"
+            placeholder="Confirme su contraseña" 
+            minLength="6"
+            value={formData.confirmarContraseña}
+            onChange={handleInputChange}
+            required 
+          />
+        </div>
+
+        <button type="submit" className="btn-register">
+          Crear Cuenta
+        </button>
+      </form>
+
+      <div className="toggle-section">
+        <p>¿Ya tienes cuenta? 
+          <button type="button" className="toggle-btn" onClick={showLogin}>
+            Inicia sesión aquí
           </button>
-        </form>
-        
-        <div className="toggle-section">
-          <p>¿Recordaste tu contraseña? 
-            <button type="button" className="toggle-btn" onClick={showLogin}>
-              Inicia sesión aquí
-            </button>
-          </p>
+        </p>
+      </div>
+    </div>
+  );
+
+  // Formulario RECUPERAR CONTRASEÑA (Sin cambios)
+  const renderRecoveryForm = () => (
+    <div className="auth-card">
+      <div className="auth-header">
+        <div className="logo-title">
+          <div className="logo"><span>📚</span></div>
+          <h1 className="main-title">Biblioteca YEAK8</h1>
+        </div>
+        <div className="recovery-title">
+          <h2>Recuperar Contraseña</h2>
+          <p>Ingresa tu matrícula para recuperar tu contraseña</p>
         </div>
       </div>
-    );
-  };
+
+      <form onSubmit={handleRecovery}>
+        <div className="form-section">
+          <label className="section-label">Matrícula</label>
+          <input 
+            type="text" 
+            name="matricula"
+            placeholder="E12345678" 
+            pattern="E\d{8}"
+            value={recoveryData.matricula}
+            onChange={handleRecoveryChange}
+            required 
+          />
+        </div>
+        
+        <button type="submit" className="btn-recovery">
+          Enviar Enlace de Recuperación
+        </button>
+      </form>
+
+      <div className="toggle-section">
+        <p>¿Recordaste tu contraseña? 
+          <button type="button" className="toggle-btn" onClick={showLogin}>
+            Inicia sesión aquí
+          </button>
+        </p>
+      </div>
+    </div>
+  );
 
   return (
     <div className={`auth-container ${isLogin ? 'login-mode' : 'register-mode'}`}>
@@ -359,7 +349,6 @@ function LoginRegister() {
         <div className="wave"></div>
       </div>
 
-      {/* Mostrar el formulario correspondiente */}
       {isLogin && !isRecovery && renderLoginForm()}
       {!isLogin && !isRecovery && renderRegisterForm()}
       {isRecovery && renderRecoveryForm()}

@@ -3,20 +3,13 @@ const validarFormatoMatricula = (matricula) => {
   return matriculaRegex.test(matricula);
 };
 
+// 🔄 MODIFICADA: Permite cualquier formato de correo válido (ej. algo@dominio.com)
 const validarFormatoCorreo = (correo) => {
-  const correoRegex = /^E\d{8}@merida\.tecnm\.mx$/;
+  const correoRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return correoRegex.test(correo);
 };
 
-const validarCorrespondenciaMatriculaCorreo = (matricula, correo) => {
-  // Extraer el número de la matrícula (los 8 dígitos después de E)
-  const numeroMatricula = matricula.substring(1);
-  
-  // Extraer el número del correo (entre E y @)
-  const numeroCorreo = correo.substring(1, 9);
-  
-  return numeroMatricula === numeroCorreo;
-};
+// 🗑️ ELIMINADA la función validarCorrespondenciaMatriculaCorreo
 
 const validarCamposRegistro = (req, res, next) => {
   const { matricula, correo, contraseña, rol } = req.body;
@@ -28,15 +21,17 @@ const validarCamposRegistro = (req, res, next) => {
     errores.push('La matrícula debe tener el formato E seguido de 8 dígitos (ej: E12345678)');
   }
 
-  // Validar formato de correo
+  // 🔄 MODIFICADA: Ahora solo valida formato de correo genérico
   if (correo && !validarFormatoCorreo(correo)) {
-    errores.push('El correo debe tener el formato E########@merida.tecnm.mx (ej: E12345678@merida.tecnm.mx)');
+    errores.push('El formato del correo electrónico es inválido.');
   }
 
-  // Validar que matrícula y correo tengan el mismo número
+  // 🗑️ ELIMINADA la validación de correspondencia
+  /*
   if (matricula && correo && !validarCorrespondenciaMatriculaCorreo(matricula, correo)) {
     errores.push('El número de la matrícula y el correo deben coincidir (ej: E12345678 y E12345678@merida.tecnm.mx)');
   }
+  */
 
   // Validar longitud de matrícula
   if (matricula && matricula.length !== 9) {
@@ -61,7 +56,6 @@ const validarCamposRegistro = (req, res, next) => {
   next();
 };
 
-// Agregar la función validarCamposLogin que faltaba
 const validarCamposLogin = (req, res, next) => {
   const { matricula, contraseña } = req.body;
 
@@ -78,6 +72,6 @@ module.exports = {
   validarCamposRegistro, 
   validarCamposLogin,
   validarFormatoMatricula,
-  validarFormatoCorreo,
-  validarCorrespondenciaMatriculaCorreo
+  validarFormatoCorreo
+  // 🗑️ ELIMINADA la exportación de validarCorrespondenciaMatriculaCorreo
 };
